@@ -1,0 +1,26 @@
+name: Données d'itinéraire
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 1 * *"
+permissions:
+  contents: write
+jobs:
+  copier:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh release view tuiles || gh release create tuiles --latest=false --title "Données d'itinéraire" --notes "BRouter (brouter.de), © OpenStreetMap contributors, ODbL"
+          for x in W25 W20 W15 W10 W5 E0 E5 E10 E15 E20 E25 E30 E35 E40; do
+            for y in N25 N30 N35 N40 N45 N50 N55 N60 N65 N70; do
+              f="${x}_${y}.rd5"
+              if curl -fsS -o "$f" "https://brouter.de/brouter/segments4/$f"; then
+                gh release upload tuiles "$f" --clobber
+              fi
+              rm -f "$f"
+              sleep 5
+            done
+          done
